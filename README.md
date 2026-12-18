@@ -1,72 +1,74 @@
-# Vibrator ingres (POCO F4 GT / Redmi K50G)
+# Vibrator ingres (POCO F4 GT / Redmi K50G) — AOSPA `calcite`
 
-Getar yang dipakai di ROM kingD2N untuk **ingres** (Snapdragon 8 Gen 1, SM8450), dikumpulkan jadi satu source supaya bisa dipakai di ROM lain.
+Fork dari [kingD2N/Vibrator_ingres](https://github.com/kingD2N/Vibrator_ingres), disesuaikan untuk ROM berbasis **AOSPA** (**PredatorOS** / **PenguinOS**, Android 17).
 
 ## Isi
 
 | Folder | Isi |
 |---|---|
-| `aidl/`, `effect/` | HAL vibrator QTI (`vendor.qti.hardware.vibrator.service`). Sama persis dengan LineageOS `android_vendor_qcom_opensource_vibrator` branch `lineage-24.0` (commit `d07eecb`) yang dipakai ROM kita, lengkap dengan riwayat commit aslinya |
-| `ingres/vibrator-ingres.mk` | Pasang HAL, `excluded-input-devices.xml`, dan overlay 3 level getar |
-| `ingres/overlay/` | Overlay Setelan: kekuatan getar 3 level (rendah, sedang, tinggi) |
-| `patches/frameworks_base/` | Tambalan getar sistem dari ROM RROS kita |
-| `patches/launcher3/` | Gestur geser ke atas ke gelembung aplikasi, dengan getar yang tidak nyangkut |
+| `aidl/`, `effect/` | HAL vibrator QTI (`vendor.qti.hardware.vibrator.service`) berbasis LineageOS `lineage-24.0` (`d07eecb`). |
+| `ingres/vibrator-ingres.mk` | Opsional: memasang HAL, `excluded-input-devices.xml`, dan overlay 3 level getar (`VibratorIngresSettings`). |
+| `patches/frameworks_base/` | Patch haptics yang sudah diadaptasi untuk AOSPA (tanpa dependensi setting RR/crDroid). |
+| `patches/apply-patches.sh` | Script idempoten untuk menerapkan/mengecek patch setelah `repo sync` baru. |
 
-## Pasang di ROM dari source (Android 17)
+## Pasang di ROM berbasis AOSPA (PredatorOS / PenguinOS)
 
-**1. Local manifest.** Source ini menggantikan `vendor/qcom/opensource/vibrator` bawaan ROM:
+### 1. Local manifest
+Tambahkan ke `.repo/local_manifests/vibrator.xml` untuk mengganti `vendor/qcom/opensource/vibrator` bawaan AOSPA:
 
 ```xml
-<remote name="d2n" fetch="https://github.com/kingD2N" />
-
-<remove-project name="LineageOS/android_vendor_qcom_opensource_vibrator" />
-<project name="Vibrator_ingres" path="vendor/qcom/opensource/vibrator" remote="d2n" revision="main" />
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remove-project name="AOSPA/android_vendor_qcom-opensource_vibrator" />
+  <project path="vendor/qcom/opensource/vibrator" name="Gurinbone/Vibrator_ingres" remote="github" revision="calcite" />
+</manifest>
 ```
 
-Kalau nama project vibrator di manifest ROM berbeda, sesuaikan `remove-project`. Kalau ROM tidak punya project itu, hapus baris `remove-project`.
+*(Jika manifest ROM Anda tidak mendefinisikan `remote="github"`, tambahkan `<remote name="github" fetch="https://github.com" />`.)*
 
-**2. device.mk:**
+### 2. Device tree (`device.mk`) — opsional
+Jika `device/xiaomi/sm8450-common/common.mk` Anda sudah menyertakan `vendor.qti.hardware.vibrator.service`, `excluded-input-devices.xml`, dan overlay `SettingsResXiaomi` (`config_vibration_supported_intensity_levels = 3`), Anda **tidak perlu** menambah baris apa pun di `device.mk`.
+
+Jika belum, tambahkan:
 
 ```make
 $(call inherit-product, vendor/qcom/opensource/vibrator/ingres/vibrator-ingres.mk)
 ```
 
-Kalau device tree sudah memasang `vendor.qti.hardware.vibrator.service` (seperti sm8450-common LineageOS), baris lamanya boleh tetap ada.
+### 3. Terapkan patch `frameworks/base` (opsional)
+Jalankan dari root source ROM setelah `repo sync`:
 
-**3. Sepolicy dan kernel.** Label SELinux HAL ini (`hal_vibrator_default`) ada di `device/qcom/sepolicy_vndr`, yang sudah dipakai ROM berbasis LineageOS. Driver getar (haptics) sudah ada di kernel ingres stok, LineageOS, maupun MIX.
+```bash
+# Dry-run terlebih dahulu
+bash vendor/qcom/opensource/vibrator/patches/apply-patches.sh --check
 
-**4. Cek setelah flash.**
-
-```
-getprop init.svc.vendor.qti.vibrator
-```
-
-Hasilnya harus `running`. Di Setelan > Suara & getaran > Getaran & haptik, kekuatan getar tampil sebagai slider 3 level.
-
-## Tambalan getar (opsional)
-
-Pasang dari root source ROM. Cek dulu dengan `--check`; kalau tidak ada pesan error, jalankan tanpa `--check`.
-
-```
-V=vendor/qcom/opensource/vibrator/patches
-git -C frameworks/base apply --check $V/frameworks_base/0006-SystemUI-volume-slider-haptics-smoother.patch
+# Rekomendasi default (0006 slider halus + 0007 getar tombol volume 1x)
+bash vendor/qcom/opensource/vibrator/patches/apply-patches.sh
 ```
 
-| Tambalan | Hasil | Syarat |
+Opsi mode lain:
+- `--slider-only`: hanya `0006` (getar slider volume lebih halus).
+- `--disable-slider`: `0007` + `0008` (perilaku seperti kingD2N: tombol volume getar 1x, slider volume tanpa getar secara bawaan).
+- `--all`: `0006` + `0007` + `0008`.
+
+| Patch | Efek | Catatan |
 |---|---|---|
-| `0005-EdgeEffect-scroll-haptic-once` | Getar ujung daftar cukup sekali per sentuhan ujung | ROM dengan fitur getar scroll `rr_scroll_haptics` (ResurrectedRemix) |
-| `0006-SystemUI-volume-slider-haptics-smoother` | Getar slider volume lebih halus, tidak beruntun | SystemUI Android 16/17 |
-| `0007-volume-key-haptic-once` | Tombol volume getar sekali tiap ditekan; slider volume tanpa getar (bisa dinyalakan lagi lewat `rr_volume_tick`) | ROM dengan setelan `rr_volume_tick` (ResurrectedRemix) |
-| `launcher3/0001-overview-gesture-app-bubble` | Geser ke atas melewati batas di Recents membuka aplikasi sebagai gelembung; getarnya tidak nyangkut | Launcher3 dengan pilihan aksi gestur `cr_arrays` (crDroid/RR) |
+| `0006-SystemUI-volume-slider-haptics-smoother.patch` | Getar slider volume lebih lembut & diberi jeda `40–60 ms` | Langsung dari upstream, terverifikasi di PredatorOS A17. |
+| `0007-volume-key-haptic-once.patch` | 1x getar `KEYBOARD_TAP` saat tombol fisik volume ditekan (layar menyala, tidak berulang saat ditahan) | Diadaptasi dari upstream (hanya `PhoneWindowManager.java`, tanpa `rr_volume_tick`). |
+| `0008-SystemUI-disable-volume-slider-haptics.patch` | Mematikan getar slider panel & dialog volume secara bawaan (`Haptics.Disabled`) | Tanpa dependensi RR. Bisa dinyalakan lagi saat runtime via `adb shell settings put system volume_slider_haptics 1`. |
 
-Untuk Launcher3, ganti `frameworks/base` dengan `packages/apps/Launcher3`.
+> **Perbedaan dari branch `main` (upstream):**
+> - `0005-EdgeEffect-scroll-haptic-once.patch` dihapus karena bergantung pada fitur `rr_scroll_haptics` (ResurrectedRemix) yang tidak ada di AOSPA `EdgeEffect.java`.
+> - `launcher3/0001-overview-gesture-app-bubble.patch` dihapus karena bergantung pada fitur freeform overview gesture crDroid/RR (`res/values/cr_arrays.xml`, `mFreeformVibrateRunnable`) yang tidak ada di AOSPA `Launcher3QuickStep`.
 
-## ROM port atau tanpa source
+### 4. Cek setelah flash
 
-Source ini hanya untuk ROM yang dibuild dari source. ROM port (misalnya HyperOS) memakai HAL getar dari vendornya sendiri, dan tambalan framework tidak bisa dipasang di sana.
+```bash
+adb shell getprop init.svc.vendor.qti.vibrator
+```
+
+Hasilnya harus `running`. Di *Setelan > Suara & getaran > Getaran & haptik*, kekuatan getar tampil sebagai slider 3 level.
 
 ## Lisensi dan kredit
-
-- HAL (`aidl/`, `effect/`, `excluded-input-devices.xml`): BSD-3-Clause dan BSD-3-Clause-Clear dari The Linux Foundation dan Qualcomm Innovation Center, sesuai header di tiap file. Perubahan LineageOS: Apache-2.0.
-- `ingres/` dan `patches/`: Apache-2.0, oleh kingD2N.
-- Kredit: Qualcomm / CodeLinaro, The LineageOS Project, ResurrectedRemix (fitur getar scroll dan `rr_volume_tick`), crDroid (aksi gestur Launcher3).
+- HAL (`aidl/`, `effect/`, `excluded-input-devices.xml`): BSD-3-Clause / BSD-3-Clause-Clear (Linux Foundation / Qualcomm Innovation Center); perubahan LineageOS: Apache-2.0.
+- `ingres/` dan `patches/`: Apache-2.0, oleh [kingD2N](https://github.com/kingD2N) (diadaptasi untuk AOSPA `calcite` oleh Gurinbone).

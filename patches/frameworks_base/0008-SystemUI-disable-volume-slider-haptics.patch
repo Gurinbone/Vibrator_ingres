@@ -1,0 +1,86 @@
+diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt b/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt
+--- a/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt
++++ b/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt
+@@ -78,6 +78,18 @@ fun VolumeSlider(
+     dimensions: VolumeSliderDimensions = VolumeSliderDimensions.Defaults,
+     materialSliderColors: SliderColors = SystemUISliderColors.Defaults,
+ ) {
++    // ingres: matikan getar slider panel volume secara bawaan (bisa dinyalakan lagi via
++    // `settings put system volume_slider_haptics 1`).
++    val volumeContext = androidx.compose.ui.platform.LocalContext.current
++    val volumeTicks =
++        androidx.compose.runtime.remember {
++            android.provider.Settings.System.getIntForUser(
++                volumeContext.contentResolver,
++                "volume_slider_haptics",
++                0,
++                android.os.UserHandle.USER_CURRENT,
++            ) == 1
++        }
+     Column(
+         modifier =
+             modifier
+@@ -176,7 +188,7 @@ fun VolumeSlider(
+                         )
+                     },
+                     haptics =
+-                        hapticsViewModelFactory?.let {
++                        hapticsViewModelFactory?.takeIf { volumeTicks }?.let {
+                             Haptics.Enabled(
+                                 hapticsViewModelFactory = it,
+                                 hapticConfigs =
+diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
+--- a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
++++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
+@@ -118,6 +118,18 @@ private fun VolumeDialogSlider(
+             VolumeSliderDimensions.Horizontal
+         },
+ ) {
++    // ingres: matikan getar slider dialog volume secara bawaan (bisa dinyalakan lagi via
++    // `settings put system volume_slider_haptics 1`).
++    val volumeContext = androidx.compose.ui.platform.LocalContext.current
++    val volumeTicks =
++        androidx.compose.runtime.remember {
++            android.provider.Settings.System.getIntForUser(
++                volumeContext.contentResolver,
++                "volume_slider_haptics",
++                0,
++                android.os.UserHandle.USER_CURRENT,
++            ) == 1
++        }
+     val colors =
+         if (isVolumeDialogVertical) {
+             SliderDefaults.colors(
+@@ -167,17 +179,21 @@ private fun VolumeDialogSlider(
+         colors = colors,
+         interactionSource = interactionSource,
+         haptics =
+-            Haptics.Enabled(
+-                hapticsViewModelFactory = hapticsViewModelFactory,
+-                hapticConfigs =
+-                    VolumeHapticsConfigsProvider.continuousConfigs(SliderHapticFeedbackFilter()),
+-                orientation =
+-                    if (isVolumeDialogVertical) {
+-                        Orientation.Vertical
+-                    } else {
+-                        Orientation.Horizontal
+-                    },
+-            ),
++            if (volumeTicks) {
++                Haptics.Enabled(
++                    hapticsViewModelFactory = hapticsViewModelFactory,
++                    hapticConfigs =
++                        VolumeHapticsConfigsProvider.continuousConfigs(SliderHapticFeedbackFilter()),
++                    orientation =
++                        if (isVolumeDialogVertical) {
++                            Orientation.Vertical
++                        } else {
++                            Orientation.Horizontal
++                        },
++                )
++            } else {
++                Haptics.Disabled
++            },
+         stepDistance = 1f,
+         track = { sliderState ->
+             SliderTrack(
