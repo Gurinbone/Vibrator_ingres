@@ -578,7 +578,6 @@ ndk::ScopedAStatus VibratorOL::getCapabilities(int32_t* _aidl_return) {
         *_aidl_return |= IVibrator::CAP_AMPLITUDE_CONTROL;
     if (ff.mSupportEffects) {
         *_aidl_return |= IVibrator::CAP_PERFORM_CALLBACK;
-        int32_t primitiveDuration = 0;
         std::vector<CompositePrimitive> supportedPrimitives;
         getSupportedPrimitives(&supportedPrimitives);
         if (supportedPrimitives.size() > 0)
@@ -694,15 +693,15 @@ ndk::ScopedAStatus VibratorOL::getSupportedEffects(std::vector<Effect>* _aidl_re
     if (ledVib.mDetected || !ff.mSupportEffects)
         return ndk::ScopedAStatus::ok();
 
-        if (Offload.mEnabled == 1) {
-            *_aidl_return = {Effect::CLICK, Effect::DOUBLE_CLICK, Effect::TICK, Effect::THUD,
-                             Effect::POP, Effect::HEAVY_CLICK, Effect::RINGTONE_12,
-                             Effect::RINGTONE_13, Effect::RINGTONE_14, Effect::RINGTONE_15};
-            return ndk::ScopedAStatus::ok();
-        }
-#ifndef USE_EFFECT_STREAM
+    if (Offload.mEnabled == 1) {
         *_aidl_return = {Effect::CLICK, Effect::DOUBLE_CLICK, Effect::TICK, Effect::THUD,
-                         Effect::POP, Effect::HEAVY_CLICK};
+                         Effect::POP, Effect::HEAVY_CLICK, Effect::RINGTONE_12,
+                         Effect::RINGTONE_13, Effect::RINGTONE_14, Effect::RINGTONE_15};
+        return ndk::ScopedAStatus::ok();
+    }
+#ifndef USE_EFFECT_STREAM
+    *_aidl_return = {Effect::CLICK, Effect::DOUBLE_CLICK, Effect::TICK, Effect::THUD,
+                     Effect::POP, Effect::HEAVY_CLICK};
 #else
     for (int32_t effectId = static_cast<int32_t>(Effect::CLICK);
          effectId <= static_cast<int32_t>(Effect::TEXTURE_TICK);

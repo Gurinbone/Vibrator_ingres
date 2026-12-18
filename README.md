@@ -1,6 +1,6 @@
-# Vibrator ingres (POCO F4 GT / Redmi K50G) — AOSPA `calcite`
+# Vibrator ingres (POCO F4 GT / Redmi K50G) — AxionOS `ax`
 
-Fork dari [kingD2N/Vibrator_ingres](https://github.com/kingD2N/Vibrator_ingres), disesuaikan untuk ROM berbasis **AOSPA** (**PredatorOS** / **PenguinOS**, Android 17).
+Fork dari [kingD2N/Vibrator_ingres](https://github.com/kingD2N/Vibrator_ingres), disesuaikan untuk **AxionOS** (berbasis LineageOS `lineage-23.2` / Android 16).
 
 ## Isi
 
@@ -11,16 +11,16 @@ Fork dari [kingD2N/Vibrator_ingres](https://github.com/kingD2N/Vibrator_ingres),
 | `patches/frameworks_base/` | Patch haptics yang sudah diadaptasi untuk AOSPA (tanpa dependensi setting RR/crDroid). |
 | `patches/apply-patches.sh` | Script idempoten untuk menerapkan/mengecek patch setelah `repo sync` baru. |
 
-## Pasang di ROM berbasis AOSPA (PredatorOS / PenguinOS)
+## Pasang di AxionOS (LineageOS `lineage-23.2`)
 
 ### 1. Local manifest
-Tambahkan ke `.repo/local_manifests/vibrator.xml` untuk mengganti `vendor/qcom/opensource/vibrator` bawaan AOSPA:
+Tambahkan ke `.repo/local_manifests/vibrator.xml` untuk mengganti `vendor/qcom/opensource/vibrator` bawaan LineageOS/AxionOS:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-  <remove-project name="AOSPA/android_vendor_qcom-opensource_vibrator" />
-  <project path="vendor/qcom/opensource/vibrator" name="Gurinbone/Vibrator_ingres" remote="github" revision="calcite" />
+  <remove-project name="LineageOS/android_vendor_qcom_opensource_vibrator" />
+  <project path="vendor/qcom/opensource/vibrator" name="Gurinbone/Vibrator_ingres" remote="github" revision="ax" />
 </manifest>
 ```
 
@@ -59,8 +59,10 @@ Opsi mode lain:
 | `0008-SystemUI-disable-volume-slider-haptics.patch` | Mematikan getar slider panel & dialog volume secara bawaan (`Haptics.Disabled`) | Tanpa dependensi RR. Bisa dinyalakan lagi saat runtime via `adb shell settings put system volume_slider_haptics 1`. |
 
 > **Perbedaan dari branch `main` (upstream):**
-> - `0005-EdgeEffect-scroll-haptic-once.patch` ditulis ulang untuk AOSPA tanpa bergantung pada `rr_scroll_haptics` (ResurrectedRemix).
-> - `launcher3/0001-overview-gesture-app-bubble.patch` dihapus karena bergantung pada fitur freeform overview gesture crDroid/RR (`res/values/cr_arrays.xml`, `mFreeformVibrateRunnable`) yang tidak ada di AOSPA `Launcher3QuickStep`.
+> - `aidl/VibratorOL/Vibrator.cpp` diperbaiki untuk clang Android 16 (`-Werror`): menghapus `primitiveDuration` yang tidak terpakai dan merapikan indentasi blok `if (Offload.mEnabled == 1)`.
+> - `0005-EdgeEffect-scroll-haptic-once.patch` ditulis ulang tanpa dependensi `rr_scroll_haptics` (ResurrectedRemix).
+> - `0007` & `0008` diadaptasi untuk AxionOS `lineage-23.2` tanpa dependensi `rr_volume_*`.
+> - `launcher3/0001-overview-gesture-app-bubble.patch` dihapus karena bergantung pada fitur freeform overview gesture crDroid/RR (`res/values/cr_arrays.xml`, `mFreeformVibrateRunnable`) yang tidak ada di AxionOS `Launcher3QuickStep`.
 
 ### 4. Cek setelah flash
 

@@ -1,9 +1,9 @@
 diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt b/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt
 --- a/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt
 +++ b/packages/SystemUI/compose/features/src/com/android/systemui/volume/panel/component/volume/ui/composable/VolumeSlider.kt
-@@ -78,6 +78,18 @@ fun VolumeSlider(
-     dimensions: VolumeSliderDimensions = VolumeSliderDimensions.Defaults,
-     materialSliderColors: SliderColors = SystemUISliderColors.Defaults,
+@@ -111,6 +111,18 @@ fun VolumeSlider(
+     showLabel: Boolean = true,
+     dimensions: VolumeSliderDimensions = VolumeSliderDimensions.Defaults
  ) {
 +    // ingres: matikan getar slider panel volume secara bawaan (bisa dinyalakan lagi via
 +    // `settings put system volume_slider_haptics 1`).
@@ -17,10 +17,19 @@ diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/volume/
 +                android.os.UserHandle.USER_CURRENT,
 +            ) == 1
 +        }
-     Column(
-         modifier =
-             modifier
-@@ -176,7 +188,7 @@ fun VolumeSlider(
+     if (!Flags.volumeRedesign()) {
+         LegacyVolumeSlider(
+             state = state,
+@@ -119,7 +131,7 @@ fun VolumeSlider(
+             sliderColors = sliderColors,
+             onValueChangeFinished = onValueChangeFinished,
+             modifier = modifier,
+-            hapticsViewModelFactory = hapticsViewModelFactory,
++            hapticsViewModelFactory = hapticsViewModelFactory?.takeIf { volumeTicks },
+         )
+         return
+     }
+@@ -237,7 +249,7 @@ fun VolumeSlider(
                          )
                      },
                      haptics =
@@ -32,9 +41,9 @@ diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/volume/
 diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
 --- a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui/VolumeDialogSliderViewBinder.kt
-@@ -118,6 +118,18 @@ private fun VolumeDialogSlider(
-             VolumeSliderDimensions.Horizontal
-         },
+@@ -90,6 +90,18 @@ private fun VolumeDialogSlider(
+     isVolumeDialogVertical: Boolean,
+     modifier: Modifier = Modifier,
  ) {
 +    // ingres: matikan getar slider dialog volume secara bawaan (bisa dinyalakan lagi via
 +    // `settings put system volume_slider_haptics 1`).
@@ -49,9 +58,9 @@ diff --git a/packages/SystemUI/src/com/android/systemui/volume/dialog/sliders/ui
 +            ) == 1
 +        }
      val colors =
-         if (isVolumeDialogVertical) {
-             SliderDefaults.colors(
-@@ -167,17 +179,21 @@ private fun VolumeDialogSlider(
+         SliderDefaults.colors(
+             activeTickColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+@@ -129,17 +141,21 @@ private fun VolumeDialogSlider(
          colors = colors,
          interactionSource = interactionSource,
          haptics =
