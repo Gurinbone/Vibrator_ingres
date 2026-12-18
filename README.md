@@ -42,23 +42,24 @@ Jalankan dari root source ROM setelah `repo sync`:
 # Dry-run terlebih dahulu
 bash vendor/qcom/opensource/vibrator/patches/apply-patches.sh --check
 
-# Rekomendasi default (0006 slider halus + 0007 getar tombol volume 1x)
+# Rekomendasi default (0005 scroll/edge 1x + 0006 slider halus + 0007 getar tombol volume 1x)
 bash vendor/qcom/opensource/vibrator/patches/apply-patches.sh
 ```
 
 Opsi mode lain:
 - `--slider-only`: hanya `0006` (getar slider volume lebih halus).
-- `--disable-slider`: `0007` + `0008` (perilaku seperti kingD2N: tombol volume getar 1x, slider volume tanpa getar secara bawaan).
-- `--all`: `0006` + `0007` + `0008`.
+- `--disable-slider`: `0005` + `0007` + `0008` (perilaku seperti kingD2N: scroll 1x, tombol volume 1x, slider volume tanpa getar secara bawaan).
+- `--all`: `0005` + `0006` + `0007` + `0008`.
 
 | Patch | Efek | Catatan |
 |---|---|---|
+| `0005-EdgeEffect-scroll-haptic-once.patch` | 1x getar saat scroll mentok ujung daftar (`400 ms` cooldown per ujung, `150 ms` antar ujung) | Di-port untuk AOSPA (`EdgeEffect.java`, `HapticFeedbackConstants.SCROLL_LIMIT` via `Activity` decorView + fallback `Vibrator`). Bisa dimatikan via `adb shell settings put system scroll_haptics 0`. |
 | `0006-SystemUI-volume-slider-haptics-smoother.patch` | Getar slider volume lebih lembut & diberi jeda `40–60 ms` | Langsung dari upstream, terverifikasi di PredatorOS A17. |
 | `0007-volume-key-haptic-once.patch` | 1x getar `KEYBOARD_TAP` saat tombol fisik volume ditekan (layar menyala, tidak berulang saat ditahan) | Diadaptasi dari upstream (hanya `PhoneWindowManager.java`, tanpa `rr_volume_tick`). |
 | `0008-SystemUI-disable-volume-slider-haptics.patch` | Mematikan getar slider panel & dialog volume secara bawaan (`Haptics.Disabled`) | Tanpa dependensi RR. Bisa dinyalakan lagi saat runtime via `adb shell settings put system volume_slider_haptics 1`. |
 
 > **Perbedaan dari branch `main` (upstream):**
-> - `0005-EdgeEffect-scroll-haptic-once.patch` dihapus karena bergantung pada fitur `rr_scroll_haptics` (ResurrectedRemix) yang tidak ada di AOSPA `EdgeEffect.java`.
+> - `0005-EdgeEffect-scroll-haptic-once.patch` ditulis ulang untuk AOSPA tanpa bergantung pada `rr_scroll_haptics` (ResurrectedRemix).
 > - `launcher3/0001-overview-gesture-app-bubble.patch` dihapus karena bergantung pada fitur freeform overview gesture crDroid/RR (`res/values/cr_arrays.xml`, `mFreeformVibrateRunnable`) yang tidak ada di AOSPA `Launcher3QuickStep`.
 
 ### 4. Cek setelah flash

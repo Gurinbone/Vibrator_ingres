@@ -19,10 +19,10 @@ for arg in "$@"; do
         --all) MODE="all" ;;
         -h|--help)
             echo "Usage: bash $0 [--check] [--slider-only|--disable-slider|--all] [rom_root]"
-            echo "  (default)         : 0006 (slider halus) + 0007 (getar tombol volume 1x)"
+            echo "  (default)         : 0005 (scroll/edge 1x) + 0006 (slider halus) + 0007 (tombol volume 1x)"
             echo "  --slider-only     : 0006 saja"
-            echo "  --disable-slider  : 0007 + 0008 (tombol volume 1x, slider mati bawaan)"
-            echo "  --all             : 0006 + 0007 + 0008"
+            echo "  --disable-slider  : 0005 + 0007 + 0008 (scroll 1x, tombol volume 1x, slider mati bawaan)"
+            echo "  --all             : 0005 + 0006 + 0007 + 0008"
             echo "  --check           : dry-run saja (git apply --check)"
             exit 0
             ;;
@@ -47,12 +47,14 @@ case "$MODE" in
         ;;
     disable-slider)
         PATCHES=(
+            "0005-EdgeEffect-scroll-haptic-once.patch"
             "0007-volume-key-haptic-once.patch"
             "0008-SystemUI-disable-volume-slider-haptics.patch"
         )
         ;;
     all)
         PATCHES=(
+            "0005-EdgeEffect-scroll-haptic-once.patch"
             "0006-SystemUI-volume-slider-haptics-smoother.patch"
             "0007-volume-key-haptic-once.patch"
             "0008-SystemUI-disable-volume-slider-haptics.patch"
@@ -60,6 +62,7 @@ case "$MODE" in
         ;;
     *)
         PATCHES=(
+            "0005-EdgeEffect-scroll-haptic-once.patch"
             "0006-SystemUI-volume-slider-haptics-smoother.patch"
             "0007-volume-key-haptic-once.patch"
         )
